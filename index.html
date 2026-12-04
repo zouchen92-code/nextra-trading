@@ -6,106 +6,198 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090914">
 <title>NEXTRA Trading</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090914;color:#f5f4ff;font-family:Arial,sans-serif}
-header{padding:23px 20px;border-bottom:1px solid #25233c;display:flex;justify-content:space-between}
-.logo{font-size:23px;font-weight:900;letter-spacing:3px}
+header{padding:20px;border-bottom:1px solid #29263d;display:flex;justify-content:space-between}
+.logo{font-size:24px;font-weight:900;letter-spacing:3px}
 .logo span{color:#9875ff}
-main{padding:20px;max-width:850px;margin:auto}
+main{max-width:850px;margin:auto;padding:18px}
 h2{font-size:23px}
-.muted{color:#9290aa;font-size:13px}
-.card{background:#141426;border:1px solid #292744;border-radius:16px;padding:18px;margin:14px 0}
-.balance{font-size:34px;font-weight:bold;margin:12px 0}
-.green{color:#56d69a}
-.purple{color:#a98aff}
-nav{display:flex;gap:8px;overflow:auto;padding:12px 16px}
-nav button{white-space:nowrap}
-button{background:#282342;border:1px solid #48406c;color:white;border-radius:10px;padding:12px 15px;font-weight:bold;cursor:pointer}
+.muted{color:#9996b0;font-size:13px}
+.card{background:#151426;border:1px solid #302c49;border-radius:16px;padding:17px;margin:14px 0}
+.balance{font-size:32px;font-weight:bold;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#201e35;padding:15px;border-radius:12px}
+.stat strong{display:block;font-size:22px;margin-top:8px}
+nav{display:flex;gap:7px;overflow:auto;padding:12px}
+button{background:#292541;color:white;border:1px solid #484265;padding:12px 15px;border-radius:10px;font-weight:bold}
 button.active,.primary{background:#8057ed;border-color:#8057ed}
 input,select,textarea{width:100%;padding:13px;background:#0d0d1b;border:1px solid #393650;border-radius:9px;color:white;margin:7px 0 14px}
-label{font-size:13px;color:#b8b5cc}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#1b1a31;padding:14px;border-radius:12px}
-.stat strong{display:block;font-size:22px;margin-top:8px}
+label{font-size:13px;color:#c4c0d8}
 .section{display:none}
 .section.show{display:block}
-table{width:100%;font-size:12px;border-collapse:collapse}
+.hidden{display:none!important}
+.green{color:#56d69a}
+.red{color:#ff737e}
+table{width:100%;border-collapse:collapse;font-size:12px}
 td,th{text-align:left;padding:10px;border-bottom:1px solid #302d45}
-@media(max-width:450px){.grid{grid-template-columns:1fr 1fr}.balance{font-size:29px}}
 </style>
 </head>
 <body>
-<header><div class="logo">NEX<span>TRA</span></div><div class="muted">TRADING OS · BETA</div></header>
+<header><div class="logo">NEX<span>TRA</span></div><div class="muted">TRADING OS</div></header>
+<main>
+<section id="auth">
+<div class="card">
+<h2>Bienvenido a NEXTRA</h2>
+<p class="muted">Tu centro de control de trading.</p>
+<label>Correo electrónico</label>
+<input id="email" type="email" placeholder="tu@email.com">
+<label>Contraseña</label>
+<input id="password" type="password" placeholder="Mínimo 6 caracteres">
+<button class="primary" onclick="login()">Iniciar sesión</button>
+<button onclick="register()">Crear cuenta</button>
+<p id="authmsg" class="muted"></p>
+</div>
+</section>
+<div id="app" class="hidden">
+<div class="card"><span id="useremail" class="small"></span><button onclick="logout()" style="float:right">Salir</button></div>
 <nav>
 <button class="active" onclick="show('home',this)">Inicio</button>
 <button onclick="show('accounts',this)">Cuentas</button>
 <button onclick="show('journal',this)">Diario</button>
 <button onclick="show('risk',this)">Riesgo</button>
 </nav>
-<main>
 <section id="home" class="section show">
-<p class="muted">TU CENTRO DE CONTROL</p>
-<h2>Dashboard</h2>
-<div class="card">
-<div class="muted">Balance total</div>
-<div class="balance" id="balance">0,00 €</div>
-<div class="green" id="profit">+0,00 € beneficio neto</div>
-</div>
+<p class="muted">TU CENTRO DE CONTROL</p><h2>Dashboard</h2>
+<div class="card"><div class="muted">Beneficio / pérdida acumulada</div><div class="balance" id="balance">0,00 €</div><div class="muted">Resultado de operaciones registradas</div></div>
 <div class="grid">
 <div class="stat"><span class="muted">Operaciones</span><strong id="count">0</strong></div>
 <div class="stat"><span class="muted">Win rate</span><strong id="winrate">0%</strong></div>
 <div class="stat"><span class="muted">Ganadoras</span><strong id="wins">0</strong></div>
 <div class="stat"><span class="muted">Perdedoras</span><strong id="losses">0</strong></div>
 </div>
-<div class="card"><h3>Actividad reciente</h3><div id="recent" class="muted">Todavía no tienes operaciones.</div></div>
+<div class="card"><h3>Actividad</h3><div id="recent" class="muted">Todavía no tienes operaciones.</div></div>
 </section>
 <section id="accounts" class="section">
 <h2>Mis cuentas</h2>
 <div class="card">
-<label>Nombre de cuenta</label><input id="accname" placeholder="Ej. NYS Market">
-<label>Proveedor</label><input id="provider" placeholder="Ej. NYS Market">
-<label>Tipo de cuenta</label>
-<select id="type"><option value="funded">Fondeada</option><option value="personal">Personal</option><option value="demo">Demo</option></select>
-<label>Balance inicial (€)</label><input id="initial" type="number" placeholder="5000">
-<button class="primary" onclick="addAccount()">Añadir cuenta</button>
-</div>
-<div id="accountlist"></div>
+<label>Nombre</label><input id="accname" placeholder="NYS Market 5K">
+<label>Proveedor</label><input id="provider" placeholder="NYS Market">
+<label>Tipo</label><select id="type"><option value="funded">Fondeada</option><option value="personal">Personal</option><option value="demo">Demo</option></select>
+<label>Plataforma</label><select id="platform"><option>MT5</option><option>MT4</option><option>TradingView</option><option>Otra</option></select>
+<label>Moneda</label><select id="currency"><option>EUR</option><option>USD</option><option>GBP</option></select>
+<label>Balance inicial</label><input id="initial" type="number" placeholder="5000">
+<button class="primary" onclick="addAccount()">Guardar cuenta</button>
+</div><div id="accountlist"></div>
 </section>
 <section id="journal" class="section">
 <h2>Diario de operaciones</h2>
 <div class="card">
+<label>Cuenta</label><select id="tradeaccount"></select>
 <label>Activo</label><select id="symbol"><option>XAUUSD</option><option>EURUSD</option><option>BTCUSD</option><option>US30</option><option>NAS100</option><option>Otro</option></select>
-<label>Dirección</label><select id="side"><option>BUY</option><option>SELL</option></select>
-<label>Resultado (€)</label><input id="pnl" type="number" placeholder="Ej. 100 o -50">
+<label>Dirección</label><select id="side"><option value="buy">BUY</option><option value="sell">SELL</option></select>
+<label>Precio de entrada</label><input id="entry" type="number" step="any">
+<label>Stop loss</label><input id="sl" type="number" step="any">
+<label>Take profit</label><input id="tp" type="number" step="any">
+<label>Volumen</label><input id="volume" type="number" step="any">
+<label>Resultado (€)</label><input id="pnl" type="number" step="any">
 <label>Riesgo (%)</label><input id="riskinput" type="number" value="1" step="0.1">
 <label>Sesión</label><select id="session"><option>Londres</option><option>Nueva York</option><option>Asia</option><option>Otra</option></select>
-<label>Notas</label><textarea id="notes" placeholder="Describe tu operación..."></textarea>
+<label>Setup</label><input id="setup" placeholder="Ej. Ruptura del máximo de Londres">
+<label>Emoción</label><select id="emotion"><option>Calmado</option><option>Confiado</option><option>Impaciente</option><option>Con miedo</option><option>Revancha</option></select>
+<label>Notas</label><textarea id="notes"></textarea>
 <button class="primary" onclick="addTrade()">Guardar operación</button>
 </div>
-<div class="card"><h3>Historial</h3><div style="overflow:auto"><table><thead><tr><th>Activo</th><th>Dirección</th><th>P/L</th><th>Fecha</th></tr></thead><tbody id="trades"></tbody></table></div></div>
+<div class="card"><h3>Historial</h3><div style="overflow:auto"><table><thead><tr><th>Activo</th><th>Lado</th><th>P/L</th><th>Fecha</th></tr></thead><tbody id="trades"></tbody></table></div></div>
 </section>
 <section id="risk" class="section">
-<h2>Control de riesgo</h2>
-<div class="card">
-<label>Balance de referencia (€)</label><input id="riskbalance" type="number" value="5000">
+<h2>Control de riesgo</h2><div class="card">
+<label>Balance (€)</label><input id="riskbalance" type="number" value="5000">
 <label>Riesgo por operación (%)</label><input id="riskpercent" type="number" value="1" step="0.1">
-<label>Límite de pérdida diario (%)</label><input id="daily" type="number" value="3">
-<button class="primary" onclick="calculate()">Calcular límites</button>
-<h3 id="riskresult" class="purple">Introduce tus datos</h3>
+<label>Límite diario (%)</label><input id="daily" type="number" value="3">
+<label>Límite semanal (%)</label><input id="weekly" type="number" value="6">
+<button class="primary" onclick="calculate()">Calcular</button>
+<h3 id="riskresult"></h3>
+</div></section>
 </div>
-</section>
 </main>
 <script>
-let accounts=JSON.parse(localStorage.getItem('nx_accounts')||'[]');
-let trades=JSON.parse(localStorage.getItem('nx_trades')||'[]');
-function save(){localStorage.setItem('nx_accounts',JSON.stringify(accounts));localStorage.setItem('nx_trades',JSON.stringify(trades));}
-function show(id,btn){document.querySelectorAll('.section').forEach(x=>x.classList.remove('show'));document.getElementById(id).classList.add('show');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');}
-function addAccount(){let name=document.getElementById('accname').value;if(!name)return alert('Escribe un nombre');accounts.push({name,provider:document.getElementById('provider').value,type:document.getElementById('type').value,balance:Number(document.getElementById('initial').value)||0});save();render();alert('Cuenta añadida');}
-function addTrade(){let pnl=Number(document.getElementById('pnl').value);if(document.getElementById('pnl').value==='')return alert('Introduce el resultado');trades.unshift({symbol:document.getElementById('symbol').value,side:document.getElementById('side').value,pnl,risk:document.getElementById('riskinput').value,session:document.getElementById('session').value,date:new Date().toLocaleDateString('es-ES')});save();render();document.getElementById('pnl').value='';alert('Operación guardada');}
-function render(){let total=trades.reduce((s,t)=>s+t.pnl,0),wins=trades.filter(t=>t.pnl>0).length,losses=trades.filter(t=>t.pnl<0).length;document.getElementById('balance').textContent=total.toFixed(2)+' €';document.getElementById('profit').textContent=(total>=0?'+':'')+total.toFixed(2)+' € beneficio neto';document.getElementById('count').textContent=trades.length;document.getElementById('wins').textContent=wins;document.getElementById('losses').textContent=losses;document.getElementById('winrate').textContent=(trades.length?wins/trades.length*100:0).toFixed(1)+'%';document.getElementById('trades').innerHTML=trades.map(t=>`<tr><td>${t.symbol}</td><td>${t.side}</td><td>${t.pnl.toFixed(2)} €</td><td>${t.date}</td></tr>`).join('');document.getElementById('recent').textContent=trades.length?trades.length+' operaciones registradas':'Todavía no tienes operaciones.';document.getElementById('accountlist').innerHTML=accounts.map(a=>`<div class="card"><b>${a.name}</b><p class="muted">${a.provider} · ${a.type}</p>${a.balance.toFixed(2)} €</div>`).join('')||'<p class="muted">Todavía no hay cuentas.</p>';}
-function calculate(){let b=Number(document.getElementById('riskbalance').value),r=Number(document.getElementById('riskpercent').value),d=Number(document.getElementById('daily').value);document.getElementById('riskresult').textContent='Riesgo por operación: '+(b*r/100).toFixed(2)+' € · Límite diario: '+(b*d/100).toFixed(2)+' €';}
-render();
+const SUPABASE_URL='https://zuqbeswnpuhwobctuqlq.supabase.co';
+const SUPABASE_KEY='sb_publishable_ee9VfCi5wCCmzLAnSKuK8w_VbOkJdsA';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,accounts=[],trades=[];
+
+function msg(id,t){document.getElementById(id).textContent=t}
+async function register(){
+const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
+if(!email||password.length<6)return msg('authmsg','Introduce un correo y una contraseña de al menos 6 caracteres.');
+msg('authmsg','Creando cuenta...');
+const {data,error}=await db.auth.signUp({email,password});
+if(error)return msg('authmsg',error.message);
+if(data.session)await startApp(data.user);
+else msg('authmsg','Cuenta creada. Revisa tu correo para confirmar el registro y después inicia sesión.');
+}
+async function login(){
+const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
+msg('authmsg','Conectando...');
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error)return msg('authmsg',error.message);
+await startApp(data.user);
+}
+async function logout(){
+await db.auth.signOut();currentUser=null;
+document.getElementById('app').classList.add('hidden');
+document.getElementById('auth').classList.remove('hidden');
+}
+async function startApp(user){
+currentUser=user;document.getElementById('auth').classList.add('hidden');
+document.getElementById('app').classList.remove('hidden');
+msg('useremail',user.email||'Usuario');await loadData();
+}
+async function loadData(){
+const a=await db.from('trading_accounts').select('*').order('created_at',{ascending:false});
+if(a.error)return alert('Error cargando cuentas: '+a.error.message);
+accounts=a.data||[];
+const t=await db.from('trades').select('*').order('created_at',{ascending:false});
+if(t.error)return alert('Error cargando operaciones: '+t.error.message);
+trades=t.data||[];render();
+}
+async function addAccount(){
+const name=document.getElementById('accname').value.trim();
+if(!name)return alert('Escribe un nombre.');
+const row={user_id:currentUser.id,name,provider:document.getElementById('provider').value.trim(),account_type:document.getElementById('type').value,platform:document.getElementById('platform').value,currency:document.getElementById('currency').value,initial_balance:Number(document.getElementById('initial').value)||0};
+const {error}=await db.from('trading_accounts').insert(row);
+if(error)return alert('Error: '+error.message);
+document.getElementById('accname').value='';document.getElementById('provider').value='';document.getElementById('initial').value='';
+await loadData();alert('Cuenta guardada.');
+}
+async function addTrade(){
+const account=document.getElementById('tradeaccount').value,entry=document.getElementById('entry').value,pnl=document.getElementById('pnl').value;
+if(!account)return alert('Primero crea una cuenta.');
+if(entry===''||pnl==='')return alert('Introduce entrada y resultado.');
+const now=new Date().toISOString();
+const row={user_id:currentUser.id,account_id:account,symbol:document.getElementById('symbol').value,side:document.getElementById('side').value,status:'closed',entry_price:Number(entry),stop_loss:document.getElementById('sl').value===''?null:Number(document.getElementById('sl').value),take_profit:document.getElementById('tp').value===''?null:Number(document.getElementById('tp').value),volume:document.getElementById('volume').value===''?null:Number(document.getElementById('volume').value),risk_percent:Number(document.getElementById('riskinput').value)||1,pnl:Number(pnl),session:document.getElementById('session').value,setup:document.getElementById('setup').value,emotion:document.getElementById('emotion').value,notes:document.getElementById('notes').value,opened_at:now,closed_at:now};
+const {error}=await db.from('trades').insert(row);
+if(error)return alert('Error: '+error.message);
+['entry','sl','tp','volume','pnl','setup','notes'].forEach(id=>document.getElementById(id).value='');
+await loadData();alert('Operación guardada.');
+}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+const total=trades.reduce((s,t)=>s+Number(t.pnl||0),0),wins=trades.filter(t=>Number(t.pnl)>0).length,losses=trades.filter(t=>Number(t.pnl)<0).length;
+document.getElementById('balance').textContent=(total>=0?'+':'')+total.toFixed(2)+' €';
+document.getElementById('count').textContent=trades.length;
+document.getElementById('wins').textContent=wins;
+document.getElementById('losses').textContent=losses;
+document.getElementById('winrate').textContent=(trades.length?wins/trades.length*100:0).toFixed(1)+'%';
+document.getElementById('recent').textContent=trades.length?trades.length+' operaciones registradas':'Todavía no tienes operaciones.';
+document.getElementById('trades').innerHTML=trades.map(t=>`<tr><td>${esc(t.symbol)}</td><td>${esc(t.side)}</td><td>${Number(t.pnl||0).toFixed(2)} €</td><td>${t.created_at?new Date(t.created_at).toLocaleDateString('es-ES'):''}</td></tr>`).join('');
+document.getElementById('accountlist').innerHTML=accounts.map(a=>`<div class="card"><b>${esc(a.name)}</b><p class="muted">${esc(a.provider)} · ${esc(a.account_type)}</p>${Number(a.initial_balance||0).toFixed(2)} ${esc(a.currency)}</div>`).join('')||'<p class="muted">Todavía no hay cuentas.</p>';
+document.getElementById('tradeaccount').innerHTML=accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')||'<option value="">Primero crea una cuenta</option>';
+}
+function show(id,btn){
+document.querySelectorAll('.section').forEach(x=>x.classList.remove('show'));
+document.getElementById(id).classList.add('show');
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
+}
+function calculate(){
+const b=Number(document.getElementById('riskbalance').value),r=Number(document.getElementById('riskpercent').value),d=Number(document.getElementById('daily').value),w=Number(document.getElementById('weekly').value);
+if(b<=0||r<0||d<0||w<0)return alert('Revisa los valores.');
+document.getElementById('riskresult').textContent='Riesgo por operación: '+(b*r/100).toFixed(2)+' € · Límite diario: '+(b*d/100).toFixed(2)+' € · Límite semanal: '+(b*w/100).toFixed(2)+' €';
+}
+db.auth.getSession().then(({data})=>{if(data.session)startApp(data.session.user)});
 </script>
 </body>
 </html>
